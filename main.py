@@ -1,8 +1,9 @@
 import sys
-from PySide6.QtWidgets import QApplication, QMainWindow, QToolBar, QLineEdit, QTabWidget, QWidget, QVBoxLayout, QFileDialog, QProgressDialog
+from PySide6.QtWidgets import QApplication, QMainWindow, QToolBar, QLineEdit, QTabWidget, QFileDialog, QProgressDialog
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtGui import QAction
 from PySide6.QtCore import QUrl
+from os.path import dirname, basename
 
 
 class CustomWebEngineView(QWebEngineView):
@@ -86,7 +87,6 @@ class Browser(QMainWindow):
         suggested_name = download.downloadFileName()
         path, _ = QFileDialog.getSaveFileName(self, "Save File", suggested_name)
         if path:
-            from os.path import dirname, basename
             download.setDownloadDirectory(dirname(path))
             download.setDownloadFileName(basename(path))
             download.accept()
@@ -97,6 +97,10 @@ class Browser(QMainWindow):
             progress.setValue(0)
             progress.setAutoClose(True)
             progress.setAutoReset(True)
+
+            # Connect cancel button to download.cancel
+            progress.canceled.connect(download.cancel)
+
             progress.show()
 
             def update_progress():
@@ -106,11 +110,9 @@ class Browser(QMainWindow):
                 progress.setValue(percent)
                 QApplication.processEvents()
 
-            # Use the signals for bytes changed
             download.receivedBytesChanged.connect(update_progress)
             download.totalBytesChanged.connect(update_progress)
             download.finished.connect(progress.close)
-            progress.canceled.connect(download.cancel)
 
 app = QApplication(sys.argv)
 window = Browser()
